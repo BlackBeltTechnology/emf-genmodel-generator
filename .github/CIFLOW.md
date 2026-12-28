@@ -150,7 +150,6 @@ flowchart TD
 
 | Workflow | Trigger | Purpose |
 |----------|---------|---------|
-| `build-dependabot.yml` | Dependabot PRs | Separate handling for dependency update PRs |
 | `bump-version.yml` | Manual | Updates POM versions across all modules |
 | `create-release-tagged.yml` | Tag creation | Creates releases from tags |
 | `delete-old-draft-releases.yml` | Scheduled | Cleans up stale draft releases |
