@@ -163,9 +163,9 @@ For each GenModel:
 ### Build & Quality
 - **Maven** 3.9.4+ with wrapper (`./mvnw`)
 - **GitHub Actions** — CI/CD pipeline on custom `judong` runner
-- **JaCoCo** 0.8.12 — Code coverage
+- **JaCoCo** 0.8.16 — Code coverage
 - **SonarQube** 3.9.1 — Code quality analysis
-- **Lombok** 1.18.34 — Annotation processing
+- **Lombok** 1.18.48 — Annotation processing
 - **Logback** 1.5.12 — Logging (test config at root)
 
 ## Build Commands
