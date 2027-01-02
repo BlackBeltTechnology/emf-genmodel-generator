@@ -25,13 +25,12 @@ class ModelResourceSupport {
         import org.eclipse.emf.common.util.BasicDiagnostic;
         import org.eclipse.emf.common.util.DelegatingResourceLocator;
         import org.eclipse.emf.common.util.Diagnostic;
-        import org.eclipse.emf.common.util.EList;
         import org.eclipse.emf.common.util.URI;
         import org.eclipse.emf.ecore.EObject;
         import org.eclipse.emf.ecore.plugin.EcorePlugin;
-        import org.eclipse.emf.ecore.resource.ContentHandler;
         import org.eclipse.emf.ecore.resource.Resource;
         import org.eclipse.emf.ecore.resource.ResourceSet;
+        import org.eclipse.emf.ecore.resource.URIConverter;
         import org.eclipse.emf.ecore.resource.URIHandler;
         import org.eclipse.emf.ecore.resource.impl.ExtensibleURIConverterImpl;
         import org.eclipse.emf.ecore.resource.impl.ResourceFactoryRegistryImpl;
@@ -195,44 +194,59 @@ class ModelResourceSupport {
              * @param rootUri {{@link URI}} which us used as root
              */
             public static void setupRelativeUriRoot(ResourceSet resourceSet, URI rootUri) {
-                EList<URIHandler> uriHandlers = resourceSet.getURIConverter().getURIHandlers();
-                EList<ContentHandler> contentHandlers = resourceSet.getURIConverter().getContentHandlers();
+                URIConverter current = resourceSet.getURIConverter();
+                // Keep the settings when they are already there: other threads may use this resource set
+                if (current instanceof RelativeUriConverter
+                        && java.util.Objects.equals(((RelativeUriConverter) current).rootUri, rootUri)) {
+                    return;
+                }
 
-                // Set custom URI handler where URL without base part replaced with the base URI
-                resourceSet.setURIConverter(new ExtensibleURIConverterImpl() {
-                    @Override
-                    public URI normalize(URI uriPar) {
+                // Set the converter only when it has all its handlers
+                URIConverter converter = new RelativeUriConverter(rootUri);
+                converter.getURIHandlers().clear();
+                converter.getURIHandlers().addAll(current.getURIHandlers());
+                converter.getContentHandlers().clear();
+                converter.getContentHandlers().addAll(current.getContentHandlers());
+                resourceSet.setURIConverter(converter);
+            }
 
-                        String fragment = uriPar.fragment();
-                        String query = uriPar.query();
-                        URI trimmedURI = uriPar.trimFragment().trimQuery();
-                        URI result = getInternalURIMap().getURI(trimmedURI);
-                        String scheme = result.scheme();
-                        if (scheme == null) {
-                            result = rootUri;
-                        }
+            /**
+             * Custom URI converter where URL without base part replaced with the root URI.
+             */
+            private static class RelativeUriConverter extends ExtensibleURIConverterImpl {
+                private final URI rootUri;
 
-                        if (result == trimmedURI) {
-                            return uriPar;
-                        }
+                private RelativeUriConverter(URI rootUri) {
+                    this.rootUri = rootUri;
+                }
 
-                        if (query != null) {
-                            result = result.appendQuery(query);
-                        }
-                        if (fragment != null) {
-                            result = result.appendFragment(fragment);
-                        }
-                        if (result == null) {
-                            return uriPar;
-                        }
-                        return normalize(result);
+                @Override
+                public URI normalize(URI uriPar) {
+
+                    String fragment = uriPar.fragment();
+                    String query = uriPar.query();
+                    URI trimmedURI = uriPar.trimFragment().trimQuery();
+                    URI result = getInternalURIMap().getURI(trimmedURI);
+                    String scheme = result.scheme();
+                    if (scheme == null) {
+                        result = rootUri;
                     }
-                });
 
-                resourceSet.getURIConverter().getURIHandlers().clear();
-                resourceSet.getURIConverter().getURIHandlers().addAll(uriHandlers);
-                resourceSet.getURIConverter().getContentHandlers().clear();
-                resourceSet.getURIConverter().getContentHandlers().addAll(contentHandlers);
+                    if (result == trimmedURI) {
+                        return uriPar;
+                    }
+
+                    if (query != null) {
+                        result = result.appendQuery(query);
+                    }
+                    if (fragment != null) {
+                        result = result.appendFragment(fragment);
+                    }
+                    if (result == null) {
+                        return uriPar;
+                    }
+                    return normalize(result);
+                }
             }
 
             /**
